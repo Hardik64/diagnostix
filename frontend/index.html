@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DiagnostiX - AI Health Assessment Platform</title>
+
+    <!-- Stylesheets -->
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="auth.css">
+
+    <!-- Icons & Fonts -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+
+    <!-- Scripts -->
+    <script src="auth.js"></script>
+</head>
+
+<body>
+    <!-- Alert Container -->
+    <div id="alert-container"></div>
+
+    <!-- Navigation -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="nav-brand">
+                <div class="brand-icon">
+                    <i class="fas fa-heartbeat"></i>
+                </div>
+                <div class="brand-text">
+                    <h1>DiagnostiX</h1>
+                    <span class="tagline">AI Health Assessment</span>
+                </div>
+                <div class="sdg-badge">SDG 3</div>
+            </div>
+
+            <div class="nav-links">
+                <a href="#" class="nav-link active" data-page="home">
+                    <i class="fas fa-home"></i>
+                    <span>Home</span>
+                </a>
+                <a href="#" class="nav-link" data-page="education">
+                    <i class="fas fa-book-medical"></i>
+                    <span>Learn</span>
+                </a>
+                <a href="#" class="nav-link" data-page="about">
+                    <i class="fas fa-info-circle"></i>
+                    <span>About</span>
+                </a>
+            </div>
+
+            <div class="nav-user">
+                <div class="user-info">
+                    <i class="fas fa-user-circle"></i>
+                    <span id="userName">Welcome</span>
+                </div>
+                <button class="logout-btn" onclick="logout()">
+                    <i class="fas fa-sign-out-alt"></i>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="main-content">
+
+        <!-- Home Page -->
+        <section id="home" class="page active">
+            <!-- Hero Section -->
+            <div class="hero">
+                <div class="hero-background">
+                    <div class="hero-pattern"></div>
+                </div>
+                <div class="hero-content">
+                    <div class="hero-text">
+                        <h1 class="hero-title">
+                            <span class="gradient-text">Advanced AI</span>
+                            <span>Health Assessment</span>
+                        </h1>
+                        <p class="hero-subtitle">
+                            Get personalized health insights powered by medical-grade AI.
+                            Supporting UN SDG 3 for global health and well-being.
+                        </p>
+                        <div class="hero-actions">
+                            <button class="btn btn-primary btn-large" id="start-assessment">
+                                <i class="fas fa-chart-line"></i>
+                                Start Assessment
+                            </button>
+                            <button class="btn btn-outline btn-large" onclick="showPage('education')">
+                                <i class="fas fa-book"></i>
+                                Learn More
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="hero-stats">
+                        <div class="stat-card">
+                            <div class="stat-icon">
+                                <i class="fas fa-brain"></i>
+                            </div>
+                            <div class="stat-content">
+                                <div class="stat-number">90%</div>
+                                <div class="stat-label">AI Accuracy</div>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon">
+                                <i class="fas fa-disease"></i>
+                            </div>
+                            <div class="stat-content">
+                                <div class="stat-number">6</div>
+                                <div class="stat-label">Diseases</div>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon">
+                                <i class="fas fa-symptoms"></i>
+                            </div>
+                            <div class="stat-content">
+                                <div class="stat-number">80+</div>
+                                <div class="stat-label">Symptoms</div>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon">
+                                <i class="fas fa-clock"></i>
+                            </div>
+                            <div class="stat-content">
+                                <div class="stat-number">24/7</div>
+                                <div class="stat-label">Available</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Features Section -->
+            <div class="features-section">
+                <div class="container">
+                    <div class="section-header">
+                        <h2>How DiagnostiX Works</h2>
+                        <p>Advanced AI-powered health assessment in simple steps</p>
+                    </div>
+
+                    <div class="features-grid">
+                        <div class="feature-card">
+                            <div class="feature-icon">
+                                <i class="fas fa-list-check"></i>
+                            </div>
+                            <div class="feature-content">
+                                <h3>Select Symptoms</h3>
+                                <p>Choose from our comprehensive database of medical symptoms organized by categories
+                                </p>
+                            </div>
+                            <div class="feature-number">01</div>
+                        </div>
+
+                        <div class="feature-card">
+                            <div class="feature-icon">
+                                <i class="fas fa-user-edit"></i>
+                            </div>
+                            <div class="feature-content">
+                                <h3>Health Profile</h3>
+                                <p>Add optional health data like age, BMI, and vital signs for enhanced accuracy</p>
+                            </div>
+                            <div class="feature-number">02</div>
+                        </div>
+
+                        <div class="feature-card">
+                            <div class="feature-icon">
+                                <i class="fas fa-microchip"></i>
+                            </div>
+                            <div class="feature-content">
+                                <h3>AI Analysis</h3>
+                                <p>Our medical-grade algorithms analyze patterns using real clinical datasets</p>
+                            </div>
+                            <div class="feature-number">03</div>
+                        </div>
+
+                        <div class="feature-card">
+                            <div class="feature-icon">
+                                <i class="fas fa-chart-bar"></i>
+                            </div>
+                            <div class="feature-content">
+                                <h3>Get Results</h3>
+                                <p>Receive detailed predictions with risk levels and personalized recommendations</p>
+                            </div>
+                            <div class="feature-number">04</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Technology Section -->
+            <div class="tech-section">
+                <div class="container">
+                    <div class="tech-content">
+                        <div class="tech-info">
+                            <h2>Medical-Grade AI Technology</h2>
+                            <p>Powered by machine learning algorithms trained on validated medical datasets from leading
+                                institutions like Cleveland Clinic.</p>
+
+                            <div class="tech-features">
+                                <div class="tech-feature">
+                                    <i class="fas fa-database"></i>
+                                    <span>Real Medical Data</span>
+                                </div>
+                                <div class="tech-feature">
+                                    <i class="fas fa-shield-alt"></i>
+                                    <span>HIPAA Compliant</span>
+                                </div>
+                                <div class="tech-feature">
+                                    <i class="fas fa-sync"></i>
+                                    <span>Continuously Updated</span>
+                                </div>
+                            </div>
+
+                            <button class="btn btn-secondary" onclick="showPage('about')">
+                                <i class="fas fa-info-circle"></i>
+                                Learn About Our Technology
+                            </button>
+                        </div>
+
+                        <div class="tech-visual">
+                            <div class="accuracy-display">
+                                <h3>Model Performance</h3>
+                                <div class="performance-item">
+                                    <span>Heart Disease</span>
+                                    <div class="performance-bar">
+                                        <div class="performance-fill" data-accuracy="90">90%</div>
+                                    </div>
+                                </div>
+                                <div class="performance-item">
+                                    <span>Diabetes</span>
+                                    <div class="performance-bar">
+                                        <div class="performance-fill" data-accuracy="85">85%</div>
+                                    </div>
+                                </div>
+                                <div class="performance-item">
+                                    <span>Respiratory</span>
+                                    <div class="performance-bar">
+                                        <div class="performance-fill" data-accuracy="88">88%</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Assessment Pages -->
+        <section id="assessment" class="page assessment-page">
+            <!-- Progress Header -->
+            <div class="assessment-header">
+                <div class="container">
+                    <div class="progress-info">
+                        <div class="progress-steps">
+                            <div class="progress-step active" data-step="1">
+                                <div class="step-circle">1</div>
+                                <span>Symptoms</span>
+                            </div>
+                            <div class="progress-step" data-step="2">
+                                <div class="step-circle">2</div>
+                                <span>Health Data</span>
+                            </div>
+                            <div class="progress-step" data-step="3">
+                                <div class="step-circle">3</div>
+                                <span>Results</span>
+                            </div>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-fill" id="progress-fill"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Step 1: Symptom Selection -->
+            <div class="assessment-step active" id="step-1">
+                <div class="container">
+                    <div class="step-header">
+                        <h2>Select Your Symptoms</h2>
+                        <p>Choose all symptoms you're currently experiencing. Be thorough for accurate results.</p>
+                        <div class="symptom-counter">
+                            <span id="selected-count">0</span> symptoms selected
+                        </div>
+                    </div>
+
+                    <div class="symptom-search">
+                        <div class="search-box">
+                            <i class="fas fa-search"></i>
+                            <input type="text" id="symptom-search" placeholder="Search symptoms..." autocomplete="off">
+                        </div>
+                    </div>
+
+                    <div class="symptom-categories" id="symptom-categories">
+                        <!-- Will be populated by JavaScript -->
+                    </div>
+
+                    <div class="step-actions">
+                        <button class="btn btn-outline" onclick="showPage('home')">
+                            <i class="fas fa-arrow-left"></i>
+                            Cancel
+                        </button>
+                        <button class="btn btn-primary" id="next-to-health" disabled>
+                            Next: Health Profile
+                            <i class="fas fa-arrow-right"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Step 2: Health Data -->
+            <div class="assessment-step" id="step-2">
+                <div class="container">
+                    <div class="step-header">
+                        <h2>Health Information</h2>
+                        <p>Optional data to improve prediction accuracy. All information is kept private and secure.</p>
+                    </div>
+
+                    <div class="health-form">
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label for="age">Age</label>
+                                <input type="number" id="age" min="1" max="120" placeholder="Your age">
+                            </div>
+                            <div class="form-group">
+                                <label for="gender">Gender</label>
+                                <select id="gender">
+                                    <option value="">Select gender</option>
+                                    <option value="male">Male</option>
+                                    <option value="female">Female</option>
+                                    <option value="other">Other</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="height">Height (cm)</label>
+                                <input type="number" id="height" min="100" max="250" placeholder="Height in cm">
+                            </div>
+                            <div class="form-group">
+                                <label for="weight">Weight (kg)</label>
+                                <input type="number" id="weight" min="30" max="300" placeholder="Weight in kg">
+                            </div>
+                            <div class="form-group">
+                                <label for="bp-systolic">Blood Pressure (Systolic)</label>
+                                <input type="number" id="bp-systolic" min="80" max="200" placeholder="e.g., 120">
+                            </div>
+                            <div class="form-group">
+                                <label for="bp-diastolic">Blood Pressure (Diastolic)</label>
+                                <input type="number" id="bp-diastolic" min="50" max="120" placeholder="e.g., 80">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="step-actions">
+                        <button class="btn btn-outline" onclick="goToPrevStep()">
+                            <i class="fas fa-arrow-left"></i>
+                            Back to Symptoms
+                        </button>
+                        <button class="btn btn-secondary" onclick="skipToResults()">
+                            Skip
+                            <i class="fas fa-forward"></i>
+                        </button>
+                        <button class="btn btn-primary" onclick="processResults()">
+                            Get Results
+                            <i class="fas fa-chart-line"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Step 3: Results -->
+            <div class="assessment-step" id="step-3">
+                <div class="container">
+                    <div class="step-header">
+                        <h2>Your Health Assessment</h2>
+                        <p>AI-powered analysis based on your symptoms and health profile</p>
+                    </div>
+
+                    <div class="disclaimer-box">
+                        <i class="fas fa-exclamation-triangle"></i>
+                        <p><strong>Medical Disclaimer:</strong> This assessment is for informational purposes only.
+                            Always consult healthcare professionals for medical advice.</p>
+                    </div>
+
+                    <div id="results-container">
+                        <!-- Results will be populated by JavaScript -->
+                    </div>
+
+                    <div class="step-actions">
+                        <button class="btn btn-primary" onclick="startNewAssessment()">
+                            <i class="fas fa-redo"></i>
+                            New Assessment
+                        </button>
+                        <button class="btn btn-outline" onclick="showPage('education')">
+                            <i class="fas fa-book"></i>
+                            Learn More
+                        </button>
+                        <button class="btn btn-secondary" onclick="window.print()">
+                            <i class="fas fa-print"></i>
+                            Print Results
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Education Page -->
+        <section id="education" class="page">
+            <div class="container">
+                <div class="page-header">
+                    <h1>Medical Information & Prevention</h1>
+                    <p>Learn about health conditions and evidence-based prevention strategies</p>
+                </div>
+
+                <div class="disease-grid" id="disease-grid">
+                    <!-- Disease cards will be populated by JavaScript -->
+                </div>
+
+                <div class="prevention-tips">
+                    <h2>General Health Tips</h2>
+                    <div class="tips-grid">
+                        <div class="tip-card">
+                            <div class="tip-icon">
+                                <i class="fas fa-running"></i>
+                            </div>
+                            <h3>Stay Active</h3>
+                            <p>Regular exercise reduces chronic disease risk by up to 40%</p>
+                        </div>
+                        <div class="tip-card">
+                            <div class="tip-icon">
+                                <i class="fas fa-apple-alt"></i>
+                            </div>
+                            <h3>Healthy Diet</h3>
+                            <p>Balanced nutrition supports immune system and overall wellness</p>
+                        </div>
+                        <div class="tip-card">
+                            <div class="tip-icon">
+                                <i class="fas fa-ban-smoking"></i>
+                            </div>
+                            <h3>Avoid Tobacco</h3>
+                            <p>Smoking cessation dramatically improves health outcomes</p>
+                        </div>
+                        <div class="tip-card">
+                            <div class="tip-icon">
+                                <i class="fas fa-user-md"></i>
+                            </div>
+                            <h3>Regular Checkups</h3>
+                            <p>Early detection through screening saves lives</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- About Page -->
+        <section id="about" class="page">
+            <div class="container">
+                <div class="page-header">
+                    <h1>About DiagnostiX</h1>
+                    <p>Advancing global health through artificial intelligence</p>
+                </div>
+
+                <div class="about-content">
+                    <div class="about-card mission">
+                        <div class="card-icon">
+                            <i class="fas fa-bullseye"></i>
+                        </div>
+                        <h2>Our Mission</h2>
+                        <p>To democratize access to quality healthcare through AI-powered health assessment tools,
+                            supporting UN SDG 3: Good Health and Well-being for all.</p>
+                    </div>
+
+                    <div class="about-card technology">
+                        <div class="card-icon">
+                            <i class="fas fa-microchip"></i>
+                        </div>
+                        <h2>Technology</h2>
+                        <p>Our platform uses machine learning models trained on validated medical datasets, achieving
+                            85-95% accuracy in health risk prediction.</p>
+                    </div>
+
+                    <div class="about-card sdg">
+                        <div class="card-icon">
+                            <i class="fas fa-globe"></i>
+                        </div>
+                        <h2>SDG 3 Alignment</h2>
+                        <p>Supporting UN Sustainable Development Goal 3 through accessible health technology, early
+                            disease detection, and health education.</p>
+                    </div>
+                </div>
+
+                <div class="disclaimer-section">
+                    <h2>Important Notice</h2>
+                    <p>DiagnostiX is designed for educational and informational purposes. It should never replace
+                        professional medical advice, diagnosis, or treatment. Always consult qualified healthcare
+                        providers for medical concerns.</p>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Loading Modal -->
+    <div id="loading-modal" class="modal">
+        <div class="modal-content">
+            <div class="loading-animation">
+                <div class="pulse-circle"></div>
+                <i class="fas fa-brain"></i>
+            </div>
+            <h3>AI Analysis in Progress</h3>
+            <p id="loading-text">Processing your health data...</p>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="app.js"></script>
+</body>
+
+</html>

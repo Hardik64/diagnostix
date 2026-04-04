@@ -1,0 +1,78 @@
+version: '3.8'
+
+services:
+  # Flask API Server
+  api:
+    build: 
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "5000:5000"
+    environment:
+      - FLASK_ENV=production
+      - DATABASE_URL=sqlite:///health_predictor.db
+      - SECRET_KEY=your-production-secret-key
+      - JWT_SECRET_KEY=your-production-jwt-secret
+    volumes:
+      - ./models:/app/models
+      - ./uploads:/app/uploads
+      - ./health_predictor.db:/app/health_predictor.db
+    restart: unless-stopped
+    networks:
+      - sdg3-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5000/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Frontend Web Server (Nginx)
+  web:
+    image: nginx:alpine
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./frontend:/usr/share/nginx/html
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - api
+    restart: unless-stopped
+    networks:
+      - sdg3-network
+
+  # Database (PostgreSQL for production)
+  db:
+    image: postgres:13
+    environment:
+      - POSTGRES_DB=health_predictor
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=your-db-password
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./database_schema.sql:/docker-entrypoint-initdb.d/init.sql
+    ports:
+      - "5432:5432"
+    restart: unless-stopped
+    networks:
+      - sdg3-network
+
+  # Redis for caching and sessions
+  redis:
+    image: redis:alpine
+    ports:
+      - "6379:6379"
+    restart: unless-stopped
+    networks:
+      - sdg3-network
+    command: redis-server --requirepass your-redis-password
+
+volumes:
+  postgres_data:
+
+networks:
+  sdg3-network:
+    driver: bridge
+
+# Development override file
+# Create docker-compose.override.yml for local development

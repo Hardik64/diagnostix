@@ -1,0 +1,17 @@
+{
+  "Diabetes": {
+    "rf_accuracy": 0.7402597402597403,
+    "gb_accuracy": 0.7272727272727273,
+    "rf_cv_mean": 0.7526440879382056,
+    "gb_cv_mean": 0.7539258127493422,
+    "features": [
+      "high_blood_sugar",
+      "high_blood_pressure",
+      "obesity",
+      "overweight",
+      "age_over_45",
+      "multiple_pregnancies",
+      "insulin_issues"
+    ]
+  }
+}
