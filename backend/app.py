@@ -1,295 +1,290 @@
-# SDG 3 Disease Predictor - Main Flask Application (FIXED)
-from flask import Flask, request, jsonify, render_template
+"""
+DiagnostiX - Flask Backend API (Multi-Disease Support)
+=====================================
+"""
+
+from flask import Flask, request, jsonify
 from flask_cors import CORS
 from flask_jwt_extended import JWTManager, create_access_token, jwt_required, get_jwt_identity
 from werkzeug.security import generate_password_hash, check_password_hash
 import joblib
-import numpy as np
-import pandas as pd
-from datetime import datetime, timedelta
 import os
+import sqlite3
 import json
-from dotenv import load_dotenv
+import datetime
+from datetime import timedelta
 
-# Load environment variables
-load_dotenv()
+app = Flask(__name__)
+CORS(app)
 
-def create_app(config_name=None):
-    if config_name is None:
-        config_name = os.environ.get('FLASK_CONFIG', 'default')
+# Configuration
+app.config['JWT_SECRET_KEY'] = 'your-secret-key-change-this'
+app.config['JWT_ACCESS_TOKEN_EXPIRES'] = timedelta(hours=24)
+
+jwt = JWTManager(app)
+
+# Paths configuration relative to this file
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+DB_PATH = os.path.join(BASE_DIR, 'diagnostix.db')
+MODEL_DIR = os.path.join(BASE_DIR, 'models')
+
+# Database Helpers
+def get_db_connection():
+    conn = sqlite3.connect(DB_PATH)
+    conn.row_factory = sqlite3.Row
+    return conn
+
+def init_db():
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS users (
+            username TEXT PRIMARY KEY,
+            password TEXT NOT NULL,
+            email TEXT,
+            created_at TEXT NOT NULL
+        )
+    ''')
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS predictions (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            username TEXT NOT NULL,
+            prediction INTEGER NOT NULL,
+            risk_percentage REAL NOT NULL,
+            risk_level TEXT NOT NULL,
+            has_disease INTEGER NOT NULL,
+            timestamp TEXT NOT NULL,
+            inputs TEXT NOT NULL,
+            FOREIGN KEY (username) REFERENCES users (username)
+        )
+    ''')
+    # Dynamic migration to add disease_type column
+    cursor.execute("PRAGMA table_info(predictions)")
+    columns = [col[1] for col in cursor.fetchall()]
+    if 'disease_type' not in columns:
+        cursor.execute("ALTER TABLE predictions ADD COLUMN disease_type TEXT DEFAULT 'Heart Disease'")
     
-    app = Flask(__name__)
+    conn.commit()
+    conn.close()
 
-    # Configuration
-    from config import config
-    app.config.from_object(config[config_name])
+# Initialize DB on startup
+init_db()
 
-    # Initialize extensions
-    cors = CORS(app)
-    jwt = JWTManager(app)
+# Load all ML models
+DISEASE_MODELS = {}
+models_loaded_successfully = True
 
-    # Import and initialize database
-    from models import db, User, Doctor, Symptom, Disease, Prediction, UserHealthData
-    db.init_app(app)
+try:
+    for disease in ['heart', 'diabetes', 'kidney', 'liver']:
+        model_path = os.path.join(MODEL_DIR, f'{disease}_model.pkl')
+        scaler_path = os.path.join(MODEL_DIR, f'{disease}_scaler.pkl')
+        features_path = os.path.join(MODEL_DIR, f'{disease}_features.pkl')
+        
+        DISEASE_MODELS[disease] = {
+            'model': joblib.load(model_path),
+            'scaler': joblib.load(scaler_path),
+            'features': joblib.load(features_path)
+        }
+    print("All ML models loaded successfully")
+except Exception as e:
+    print(f"Error loading models: {e}")
+    models_loaded_successfully = False
 
-    # Initialize ML predictor
-    from ml_predictor import DiseasePredictor
-    predictor = DiseasePredictor()
+@app.route('/api/health', methods=['GET'])
+def health_check():
+    """Health check endpoint"""
+    return jsonify({
+        'status': 'healthy',
+        'models_loaded': models_loaded_successfully,
+        'loaded_diseases': list(DISEASE_MODELS.keys())
+    })
 
-    @app.route('/')
-    def index():
-        return jsonify({
-            "message": "SDG 3 Disease Predictor API",
-            "version": "1.0.0",
-            "status": "running",
-            "endpoints": {
-                "auth": "/api/auth/register, /api/auth/login",
-                "prediction": "/api/predict",
-                "symptoms": "/api/symptoms",
-                "diseases": "/api/diseases",
-                "health_data": "/api/health-data"
-            }
+@app.route('/api/register', methods=['POST'])
+def register():
+    """User registration"""
+    data = request.json
+
+    username = data.get('username')
+    password = data.get('password')
+    email = data.get('email')
+
+    if not username or not password:
+        return jsonify({'error': 'Username and password required'}), 400
+
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    
+    # Check if username exists
+    cursor.execute('SELECT username FROM users WHERE username = ?', (username,))
+    if cursor.fetchone():
+        conn.close()
+        return jsonify({'error': 'Username already exists'}), 400
+
+    hashed_password = generate_password_hash(password)
+    created_at = datetime.datetime.utcnow().isoformat()
+
+    try:
+        cursor.execute('''
+            INSERT INTO users (username, password, email, created_at)
+            VALUES (?, ?, ?, ?)
+        ''', (username, hashed_password, email, created_at))
+        conn.commit()
+    except Exception as e:
+        conn.close()
+        return jsonify({'error': f'Failed to register user: {str(e)}'}), 500
+
+    conn.close()
+
+    return jsonify({
+        'message': 'Registration successful',
+        'username': username
+    }), 201
+
+@app.route('/api/login', methods=['POST'])
+def login():
+    """User login"""
+    data = request.json
+
+    username = data.get('username')
+    password = data.get('password')
+
+    if not username or not password:
+        return jsonify({'error': 'Username and password required'}), 400
+
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    cursor.execute('SELECT password FROM users WHERE username = ?', (username,))
+    row = cursor.fetchone()
+    conn.close()
+
+    if not row or not check_password_hash(row['password'], password):
+        return jsonify({'error': 'Invalid credentials'}), 401
+
+    access_token = create_access_token(identity=username)
+
+    return jsonify({
+        'message': 'Login successful',
+        'token': access_token,
+        'username': username
+    })
+
+@app.route('/api/predict', methods=['POST'])
+@jwt_required()
+def predict():
+    """Heart/Diabetes/Kidney/Liver disease prediction"""
+    data = request.json
+    username = get_jwt_identity()
+    disease_type = data.get('disease_type', 'Heart Disease')
+    
+    # Normalize disease_type key for model lookup
+    disease_key = 'heart'
+    if 'diabetes' in disease_type.lower():
+        disease_key = 'diabetes'
+    elif 'kidney' in disease_type.lower():
+        disease_key = 'kidney'
+    elif 'liver' in disease_type.lower():
+        disease_key = 'liver'
+        
+    models_bundle = DISEASE_MODELS.get(disease_key)
+    if not models_bundle:
+        return jsonify({'error': f'Model for {disease_type} is not available'}), 500
+
+    model = models_bundle['model']
+    scaler = models_bundle['scaler']
+    feature_names = models_bundle['features']
+
+    try:
+        # Extract features in correct order
+        features = []
+        for feature in feature_names:
+            val = data.get(feature, 0)
+            try:
+                features.append(float(val))
+            except:
+                features.append(0.0)
+
+        # Scale and predict
+        features_scaled = scaler.transform([features])
+        prediction = model.predict(features_scaled)[0]
+        probability = model.predict_proba(features_scaled)[0]
+
+        risk_percentage = probability[1] * 100  # Probability of disease
+
+        # Determine risk level
+        if risk_percentage < 30:
+            risk_level = 'Low'
+        elif risk_percentage < 60:
+            risk_level = 'Medium'
+        else:
+            risk_level = 'High'
+
+        timestamp_str = datetime.datetime.utcnow().isoformat()
+
+        result = {
+            'prediction': int(prediction),
+            'risk_percentage': float(risk_percentage),
+            'risk_level': risk_level,
+            'has_disease': bool(prediction == 1),
+            'timestamp': timestamp_str,
+            'disease_type': disease_type
+        }
+
+        # Store prediction in SQLite
+        conn = get_db_connection()
+        cursor = conn.cursor()
+        cursor.execute('''
+            INSERT INTO predictions (username, prediction, risk_percentage, risk_level, has_disease, timestamp, inputs, disease_type)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        ''', (
+            username,
+            int(prediction),
+            float(risk_percentage),
+            risk_level,
+            1 if prediction == 1 else 0,
+            timestamp_str,
+            json.dumps(data),
+            disease_type
+        ))
+        conn.commit()
+        conn.close()
+
+        return jsonify(result)
+
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+@app.route('/api/history', methods=['GET'])
+@jwt_required()
+def get_history():
+    """Get prediction history"""
+    username = get_jwt_identity()
+    
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    cursor.execute('''
+        SELECT prediction, risk_percentage, risk_level, has_disease, timestamp, inputs, disease_type
+        FROM predictions
+        WHERE username = ?
+        ORDER BY timestamp DESC
+    ''', (username,))
+    rows = cursor.fetchall()
+    conn.close()
+
+    history = []
+    for row in rows:
+        history.append({
+            'prediction': row['prediction'],
+            'risk_percentage': row['risk_percentage'],
+            'risk_level': row['risk_level'],
+            'has_disease': bool(row['has_disease']),
+            'timestamp': row['timestamp'],
+            'disease_type': row['disease_type'] if 'disease_type' in row.keys() else 'Heart Disease',
+            'inputs': json.loads(row['inputs']) if row['inputs'] else {}
         })
-
-    # Authentication Routes
-    @app.route('/api/auth/register', methods=['POST'])
-    def register():
-        try:
-            data = request.get_json()
-
-            # Check if user exists
-            if User.query.filter_by(email=data['email']).first():
-                return jsonify({'message': 'Email already registered'}), 400
-
-            # Create new user
-            user = User(
-                name=data['name'],
-                email=data['email'],
-                password_hash=generate_password_hash(data['password']),
-                age=data.get('age'),
-                gender=data.get('gender'),
-                phone=data.get('phone')
-            )
-
-            db.session.add(user)
-            db.session.commit()
-
-            # Create access token
-            access_token = create_access_token(identity=user.id)
-
-            return jsonify({
-                'message': 'User registered successfully',
-                'access_token': access_token,
-                'user': {
-                    'id': user.id,
-                    'name': user.name,
-                    'email': user.email
-                }
-            }), 201
-
-        except Exception as e:
-            db.session.rollback()
-            return jsonify({'message': f'Registration error: {str(e)}'}), 500
-
-    @app.route('/api/auth/login', methods=['POST'])
-    def login():
-        try:
-            data = request.get_json()
-            user = User.query.filter_by(email=data['email']).first()
-
-            if user and check_password_hash(user.password_hash, data['password']):
-                access_token = create_access_token(identity=user.id)
-                return jsonify({
-                    'message': 'Login successful',
-                    'access_token': access_token,
-                    'user': {
-                        'id': user.id,
-                        'name': user.name,
-                        'email': user.email
-                    }
-                }), 200
-            else:
-                return jsonify({'message': 'Invalid credentials'}), 401
-
-        except Exception as e:
-            return jsonify({'message': f'Login error: {str(e)}'}), 500
-
-    # Disease Prediction Route
-    @app.route('/api/predict', methods=['POST'])
-    @jwt_required()
-    def predict_disease():
-        try:
-            user_id = get_jwt_identity()
-            data = request.get_json()
-
-            symptoms = data.get('symptoms', [])
-            health_data = data.get('health_data', {})
-
-            # Get predictions from ML model
-            predictions = predictor.predict_diseases(symptoms, health_data)
-
-            # Save prediction to database
-            prediction_record = Prediction(
-                user_id=user_id,
-                symptoms_selected=json.dumps(symptoms),
-                predicted_diseases=json.dumps(predictions),
-                timestamp=datetime.utcnow()
-            )
-
-            db.session.add(prediction_record)
-            db.session.commit()
-
-            return jsonify({
-                'predictions': predictions,
-                'timestamp': datetime.utcnow().isoformat(),
-                'recommendations': predictor.get_recommendations(predictions)
-            }), 200
-
-        except Exception as e:
-            db.session.rollback()
-            return jsonify({'message': f'Prediction error: {str(e)}'}), 500
-
-    # Symptoms Routes
-    @app.route('/api/symptoms', methods=['GET'])
-    def get_symptoms():
-        try:
-            symptoms = Symptom.query.all()
-            return jsonify([{
-                'id': s.id,
-                'name': s.symptom_name,
-                'category': s.category,
-                'severity_weight': s.severity_weight
-            } for s in symptoms]), 200
-        except Exception as e:
-            return jsonify({'message': f'Error fetching symptoms: {str(e)}'}), 500
-
-    # Diseases Routes
-    @app.route('/api/diseases', methods=['GET'])
-    def get_diseases():
-        try:
-            diseases = Disease.query.all()
-            return jsonify([{
-                'id': d.id,
-                'name': d.disease_name,
-                'category': d.category,
-                'severity': d.severity,
-                'description': d.description
-            } for d in diseases]), 200
-        except Exception as e:
-            return jsonify({'message': f'Error fetching diseases: {str(e)}'}), 500
-
-    # Health Data Routes
-    @app.route('/api/health-data', methods=['POST'])
-    @jwt_required()
-    def save_health_data():
-        try:
-            user_id = get_jwt_identity()
-            data = request.get_json()
-
-            # Check if user health data exists
-            health_data = UserHealthData.query.filter_by(user_id=user_id).first()
-
-            if health_data:
-                # Update existing data
-                for key, value in data.items():
-                    if hasattr(health_data, key):
-                        setattr(health_data, key, value)
-            else:
-                # Create new health data record
-                health_data = UserHealthData(
-                    user_id=user_id,
-                    height=data.get('height'),
-                    weight=data.get('weight'),
-                    blood_pressure_systolic=data.get('blood_pressure_systolic'),
-                    blood_pressure_diastolic=data.get('blood_pressure_diastolic'),
-                    cholesterol=data.get('cholesterol'),
-                    blood_sugar=data.get('blood_sugar'),
-                    medical_history=data.get('medical_history')
-                )
-                db.session.add(health_data)
-
-            db.session.commit()
-            return jsonify({'message': 'Health data saved successfully'}), 200
-
-        except Exception as e:
-            db.session.rollback()
-            return jsonify({'message': f'Error saving health data: {str(e)}'}), 500
-
-    @app.route('/api/health-data', methods=['GET'])
-    @jwt_required()
-    def get_health_data():
-        try:
-            user_id = get_jwt_identity()
-            health_data = UserHealthData.query.filter_by(user_id=user_id).first()
-
-            if health_data:
-                return jsonify({
-                    'height': health_data.height,
-                    'weight': health_data.weight,
-                    'blood_pressure': {
-                        'systolic': health_data.blood_pressure_systolic,
-                        'diastolic': health_data.blood_pressure_diastolic
-                    },
-                    'cholesterol': health_data.cholesterol,
-                    'blood_sugar': health_data.blood_sugar,
-                    'medical_history': health_data.medical_history
-                }), 200
-            else:
-                return jsonify({'message': 'No health data found'}), 404
-
-        except Exception as e:
-            return jsonify({'message': f'Error fetching health data: {str(e)}'}), 500
-
-    # Doctor Routes
-    @app.route('/api/doctors', methods=['GET'])
-    def get_doctors():
-        try:
-            doctors = Doctor.query.all()
-            return jsonify([{
-                'id': d.id,
-                'name': d.name,
-                'specialization': d.specialization,
-                'hospital': d.hospital,
-                'experience_years': d.experience_years,
-                'availability': d.availability
-            } for d in doctors]), 200
-        except Exception as e:
-            return jsonify({'message': f'Error fetching doctors: {str(e)}'}), 500
-
-    # Analytics Routes
-    @app.route('/api/analytics/user-predictions', methods=['GET'])
-    @jwt_required()
-    def get_user_predictions():
-        try:
-            user_id = get_jwt_identity()
-            predictions = Prediction.query.filter_by(user_id=user_id).order_by(Prediction.timestamp.desc()).all()
-
-            return jsonify([{
-                'id': p.id,
-                'symptoms': json.loads(p.symptoms_selected),
-                'predictions': json.loads(p.predicted_diseases),
-                'timestamp': p.timestamp.isoformat()
-            } for p in predictions]), 200
-
-        except Exception as e:
-            return jsonify({'message': f'Error fetching predictions: {str(e)}'}), 500
-
-    return app
-
-# Create app instance
-app = create_app()
+        
+    return jsonify({'history': history})
 
 if __name__ == '__main__':
-    with app.app_context():
-        from models import db
-        from data_loader import load_initial_data
-
-        print("🔧 Setting up database...")
-        db.create_all()
-
-        print("📊 Loading initial data...")
-        load_initial_data()
-
-        print("✅ Database setup complete!")
-
-    app.run(debug=True, host='0.0.0.0', port=5000)
+    print("Starting DiagnostiX API Server with Multi-Disease support...")
+    print("Server running on http://localhost:5001")
+    app.run(debug=True, port=5001)
