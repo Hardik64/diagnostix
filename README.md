@@ -124,24 +124,24 @@
 │  ┌───────────────────────────────────────────────────────────────┐  │
 │  │                   Flask 2.3 Backend                           │  │
 │  │                                                               │  │
-│  │  ┌──────────────┐  ┌──────────────┐  ┌────────────────────┐  │  │
-│  │  │  Auth Routes │  │ Predict API  │  │  History API       │  │  │
-│  │  │  /register   │  │  /predict    │  │  /history          │  │  │
-│  │  │  /login      │  │              │  │                    │  │  │
-│  │  └──────────────┘  └──────┬───────┘  └────────────────────┘  │  │
-│  │                           │                                   │  │
-│  │                    ┌──────▼───────┐                           │  │
-│  │                    │  ML Engine   │                           │  │
-│  │                    │              │                           │  │
-│  │         ┌──────────┴──────────────┴──────────┐               │  │
-│  │         │  Heart │ Diabetes │ Kidney │ Liver  │               │  │
-│  │         │  Model │  Model   │ Model  │ Model  │               │  │
-│  │         └────────┴──────────┴────────┴────────┘               │  │
-│  │                    │                                           │  │
-│  │            ┌───────▼───────┐                                  │  │
-│  │            │   SQLite DB   │                                  │  │
-│  │            │ (diagnostix.db)│                                  │  │
-│  │            └───────────────┘                                  │  │
+│  │  ┌───────────┐  ┌──────────────┐  ┌────────────────────┐  │  │
+│  │  │Auth Routes│  │ Predict API  │  │  History API       │  │  │
+│  │  │/register  │  │  /predict    │  │  /history          │  │  │
+│  │  │/login     │  │              │  │                    │  │  │
+│  │  └───────────┘  └──────┬───────┘  └────────────────────┘  │  │
+│  │                        │                                   │  │
+│  │                 ┌──────▼───────┐                           │  │
+│  │                 │  ML Engine   │                           │  │
+│  │                 │              │                           │  │
+│  │      ┌──────────┴──────────────┴──────────┐               │  │
+│  │      │  Heart │ Diabetes │ Kidney │ Liver  │               │  │
+│  │      │  Model │  Model   │ Model  │ Model  │               │  │
+│  │      └────────┴──────────┴────────┴────────┘               │  │
+│  │                 │                                           │  │
+│  │         ┌───────▼───────┐                                  │  │
+│  │         │   SQLite DB   │                                  │  │
+│  │         │ (diagnostix.db)│                                  │  │
+│  │         └───────────────┘                                  │  │
 │  └───────────────────────────────────────────────────────────────┘  │
 └─────────────────────────────────────────────────────────────────────┘
 ```
@@ -304,7 +304,7 @@ Evaluates renal function risk using kidney-specific observable symptoms.
 | `edema`                       | Swelling (Edema)                  | Fluid buildup in ankles, feet, hands, or puffiness around eyes       |
 | `foamy_urine`                 | Foamy Urine                       | Excessively bubbly, frothy, or foamy urine                           |
 | `blood_in_urine`              | Blood in Urine                    | Reddish, pinkish, or dark brown urine                                |
-| `urination_frequency_change`  | Urination Frequency Change        | Significantly more or less urination than usual                      |
+| `urination_frequency_change`  | Urination Frequency Change        | Urinating significantly more or less than usual                      |
 | `nausea`                      | Frequent Nausea                   | Frequent nausea, upset stomach, or vomiting                          |
 | `metallic_taste`              | Metallic Taste                    | Metallic taste in mouth or ammonia-smelling breath                   |
 | `itchy_skin`                  | Persistent Itchy Skin             | Severe, persistent dry skin and widespread itching                   |
